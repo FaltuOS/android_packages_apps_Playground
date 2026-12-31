@@ -46,6 +46,42 @@ final class LookPreview {
                         FaltuPalette.LILAC);
                 y += i % 3 == 1 ? 20 : 16;
             }
+        } else if (look == FaltuLook.TICKET) {
+            box(canvas, paint, rect, 9, 9, 48, 17, 4, 0xFFFFFFFF);
+            int[] colors = {FaltuPalette.ORANGE, FaltuPalette.CREAM, FaltuPalette.PURPLE,
+                    FaltuPalette.LILAC, 0xFF6B5A9E, 0xFFFFC36B, FaltuPalette.CREAM,
+                    FaltuPalette.PURPLE, FaltuPalette.ORANGE};
+            float y = 25;
+            for (int i = 0; i < colors.length && y < bottom - 8; i++) {
+                box(canvas, paint, rect, 9, y, 91, bottom - 8, 6, colors[i]);
+                if (i == 0) {
+                    for (int x = 15; x < 80; x += 19) {
+                        box(canvas, paint, rect, x, y + 13, x + 14, y + 27, 5, 0xFF2A0F04);
+                    }
+                }
+                y += i == 0 ? 33 : 14;
+            }
+        } else if (look == FaltuLook.BAATEIN) {
+            box(canvas, paint, rect, 0, 0, 100, bottom, radius / unit, FaltuPalette.ORANGE);
+            box(canvas, paint, rect, 9, 9, 40, 16, 3, 0xFF2A0F04);
+            box(canvas, paint, rect, 9, 27, 36, 31, 2, 0xFF2A0F04);
+            box(canvas, paint, rect, 41, 24, 78, 34, 3, FaltuPalette.CREAM);
+            box(canvas, paint, rect, 9, 38, 36, 48, 5, 0xFF2A0F04);
+            box(canvas, paint, rect, 41, 41, 72, 45, 2, 0xFF2A0F04);
+            box(canvas, paint, rect, 9, 55, 48, 59, 2, 0xFF2A0F04);
+            box(canvas, paint, rect, 53, 52, 84, 62, 5, FaltuPalette.PURPLE);
+            box(canvas, paint, rect, 0, 72, 100, bottom, radius / unit, NIGHT);
+            box(canvas, paint, rect, 0, 72, 100, 84, 9, NIGHT);
+            box(canvas, paint, rect, 7, 80, 93, 100, 6, FaltuPalette.CREAM);
+            int[] tints = {FaltuPalette.ORANGE, FaltuPalette.LILAC, FaltuPalette.CREAM};
+            for (int i = 0; 108 + i / 4 * 22 + 15 < bottom - 3; i++) {
+                float x = 15.5f + i % 4 * 23;
+                float y = 115.5f + i / 4 * 22;
+                box(canvas, paint, rect, x - 7.5f, y - 7.5f, x + 7.5f, y + 7.5f,
+                        (i + i / 4) % 2 == 0 ? 7.5f : 5, CARD);
+                paint.setColor(tints[i % 3]);
+                canvas.drawCircle(x, y, 3, paint);
+            }
         } else {
             box(canvas, paint, rect, 9, 9, 48, 17, 4, 0xFFFFFFFF);
             box(canvas, paint, rect, 9, 25, 48, 74, 6, FaltuPalette.PURPLE);

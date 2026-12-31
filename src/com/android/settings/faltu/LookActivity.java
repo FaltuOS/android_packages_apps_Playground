@@ -19,8 +19,8 @@ import os.faltu.R;
 
 /** Chooses how the Settings home page looks. A new look only has to be added to the list here. */
 public class LookActivity extends FaltuActivity {
-    private static final int[] LOOKS = {FaltuLook.ZINDA, FaltuLook.CLASSIC};
-    private static final int[] NAMES = {R.string.faltu_look_zinda, R.string.faltu_look_classic};
+    private static final int[] LOOKS = {
+            FaltuLook.ZINDA, FaltuLook.TICKET, FaltuLook.BAATEIN, FaltuLook.CLASSIC};
 
     private final PlaygroundTiles.LookChoice[] mChoices =
             new PlaygroundTiles.LookChoice[LOOKS.length];
@@ -29,7 +29,8 @@ public class LookActivity extends FaltuActivity {
     protected void buildPage() {
         for (int i = 0; i < LOOKS.length; i++) {
             int look = LOOKS[i];
-            mChoices[i] = new PlaygroundTiles.LookChoice(this, mPalette, getString(NAMES[i]), look);
+            mChoices[i] = new PlaygroundTiles.LookChoice(this, mPalette,
+                    getString(FaltuLook.getName(look)), look);
             addTile(mChoices[i], v -> {
                 // The home page notices the change when it is shown again.
                 FaltuLook.set(this, look);

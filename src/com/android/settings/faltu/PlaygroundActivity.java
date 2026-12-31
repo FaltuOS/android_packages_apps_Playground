@@ -79,9 +79,7 @@ public class PlaygroundActivity extends FaltuActivity {
         super.onResume();
         mSpoofing.setLabel(getString(R.string.spoofing_title),
                 FingerprintInfo.read(this).describe(this));
-        mLook.setLabel(getString(os.faltu.R.string.faltu_look_title), getString(
-                FaltuLook.get(this) == FaltuLook.CLASSIC
-                        ? os.faltu.R.string.faltu_look_classic
-                        : os.faltu.R.string.faltu_look_zinda));
+        mLook.setLabel(getString(os.faltu.R.string.faltu_look_title),
+                getString(FaltuLook.getName(FaltuLook.get(this))));
     }
 }

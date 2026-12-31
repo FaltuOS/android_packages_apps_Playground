@@ -33,7 +33,7 @@ class FaltuGrid extends ViewGroup {
         final int x;
         final int y;
         final int w;
-        final int h;
+        int h;
 
         Spot(int x, int y, int w, int h) {
             super(0, 0);
@@ -46,6 +46,8 @@ class FaltuGrid extends ViewGroup {
 
     private float mUnit = 1f;
     private int mLeft;
+    private View mFloor;
+    private int mFloorTop;
 
     FaltuGrid(Context context) {
         super(context);
@@ -54,6 +56,19 @@ class FaltuGrid extends ViewGroup {
 
     void add(View view, int x, int y, int w, int h) {
         addView(view, new Spot(x, y, w, h));
+    }
+
+    /** Adds a view that is as wide as the page, and reaches from {@code top} to its end. */
+    void setFloor(View view, int top) {
+        if (mFloor == null) addView(view, new Spot(0, top, WIDTH, 0));
+        mFloor = view;
+        mFloorTop = top;
+        requestLayout();
+    }
+
+    void resize(View view, int height) {
+        ((Spot) view.getLayoutParams()).h = height;
+        requestLayout();
     }
 
     @Override
@@ -68,11 +83,18 @@ class FaltuGrid extends ViewGroup {
             View child = getChildAt(i);
             Spot spot = (Spot) child.getLayoutParams();
             if (child instanceof FaltuTile) ((FaltuTile) child).setUnit(mUnit);
+            if (child == mFloor) continue;
             child.measure(MeasureSpec.makeMeasureSpec(px(spot.w), MeasureSpec.EXACTLY),
                     MeasureSpec.makeMeasureSpec(px(spot.h), MeasureSpec.EXACTLY));
             bottom = Math.max(bottom, spot.y + spot.h);
         }
-        setMeasuredDimension(width, px(bottom + BOTTOM));
+        int height = px(bottom + BOTTOM);
+        if (mFloor != null) {
+            mFloor.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(Math.max(0, height - px(mFloorTop)),
+                            MeasureSpec.EXACTLY));
+        }
+        setMeasuredDimension(width, height);
     }
 
     @Override
@@ -81,6 +103,11 @@ class FaltuGrid extends ViewGroup {
         for (int i = 0; i < getChildCount(); i++) {
             View child = getChildAt(i);
             Spot spot = (Spot) child.getLayoutParams();
+            if (child == mFloor) {
+                child.layout(0, px(mFloorTop), child.getMeasuredWidth(),
+                        px(mFloorTop) + child.getMeasuredHeight());
+                continue;
+            }
             int x = mLeft + px(rtl ? WIDTH - spot.x - spot.w : spot.x);
             int y = px(spot.y);
             child.layout(x, y, x + child.getMeasuredWidth(), y + child.getMeasuredHeight());

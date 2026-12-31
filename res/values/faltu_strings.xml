@@ -56,4 +56,19 @@
     <string name="faltu_copied">%1$s copied</string>
     <string name="faltu_colors_title">FALTU colors on every page</string>
     <string name="faltu_colors_summary">Turn off to use the wallpaper colors</string>
+    <string name="faltu_look_ticket">Ticket</string>
+    <string name="faltu_look_baatein">Baatein</string>
+    <string name="faltu_name_storage">Storage</string>
+    <string name="faltu_name_devices">Devices</string>
+    <string name="faltu_name_phone">About phone</string>
+    <string name="faltu_name_security">Security</string>
+    <string name="faltu_name_passwords">Passwords</string>
+    <string name="faltu_name_accounts">Accounts</string>
+    <string name="faltu_name_safety">Safety</string>
+    <string name="faltu_ticket_playground">fun inside</string>
+    <string name="faltu_refresh_rate">%1$d Hz</string>
+    <string name="faltu_radio_data">Data</string>
+    <string name="faltu_radio_bluetooth">Bluetooth</string>
+    <string name="faltu_radio_flight">Flight</string>
+    <string name="faltu_about_tap_long">Tap 7 times for developer options</string>
 </resources>

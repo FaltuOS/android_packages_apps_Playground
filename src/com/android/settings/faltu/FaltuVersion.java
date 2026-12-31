@@ -66,6 +66,15 @@ final class FaltuVersion {
         }
     }
 
+    /** The same in words, and only as precise as somebody would say it. */
+    static String longUptime(long millis) {
+        long minutes = millis / 60000;
+        if (minutes < 60) return minutes + (minutes == 1 ? " minute" : " minutes");
+        long hours = minutes / 60;
+        if (hours < 48) return hours + (hours == 1 ? " hour" : " hours");
+        return hours / 24 + " days";
+    }
+
     static String uptime(long millis) {
         long minutes = millis / 60000;
         long days = minutes / (24 * 60);

@@ -44,18 +44,57 @@ import java.util.Set;
 /** Shows the preferences of a list as rows on a grid, and keeps them up to date. */
 final class FaltuRows extends RecyclerView.AdapterDataObserver {
     private static final long UPDATE_DELAY_MS = 100;
-    private static final int ROW_HEIGHT = 158;
-    private static final int ROW_GAP = 6;
-    private static final int SECTION_GAP = 24;
+
+    /** Decides how the rows look and where they go. */
+    interface Layout {
+        FaltuTile create(Preference preference, Drawable icon, boolean plain, int index,
+                boolean first, boolean last);
+
+        /** Returns where the next one goes. */
+        int add(FaltuGrid grid, FaltuTile row, int y, boolean lastOfSection, boolean last);
+
+        default CharSequence getTitle(Preference preference) {
+            return preference.getTitle();
+        }
+    }
+
+    /** Rows with rounded sections. */
+    static final class Sections implements Layout {
+        private static final int HEIGHT = 158;
+        private static final int GAP = 6;
+        private static final int SECTION_GAP = 24;
+
+        private final Context mContext;
+        private final FaltuPalette mPalette;
+
+        Sections(Context context, FaltuPalette palette) {
+            mContext = context;
+            mPalette = palette;
+        }
+
+        @Override
+        public FaltuTile create(Preference preference, Drawable icon, boolean plain, int index,
+                boolean first, boolean last) {
+            // The icons that aren't plain bring their own colors.
+            return new ZindaTiles.Row(mContext, mPalette, icon, plain ? mPalette.icon : 0, first,
+                    last);
+        }
+
+        @Override
+        public int add(FaltuGrid grid, FaltuTile row, int y, boolean lastOfSection, boolean last) {
+            grid.add(row, 40, y, 1000, HEIGHT);
+            return y + HEIGHT + (lastOfSection ? SECTION_GAP : GAP);
+        }
+    }
 
     private final Context mContext;
-    private final FaltuPalette mPalette;
     private final FaltuGrid mGrid;
+    private final Layout mLayout;
     private final RecyclerView mList;
     private final Map<String, Integer> mIcons;
     private final Set<String> mSkipped;
     private final String mLastSection;
-    private final int mTop;
+    private int mTop;
     private final Runnable mOnChanged;
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     private final List<View> mRows = new ArrayList<>();
@@ -68,18 +107,25 @@ final class FaltuRows extends RecyclerView.AdapterDataObserver {
      * @param lastSection the category that is moved to the end, if any
      * @param onChanged called some time after a preference has changed
      */
-    FaltuRows(FaltuGrid grid, FaltuPalette palette, RecyclerView list, int top,
+    FaltuRows(FaltuGrid grid, Layout layout, RecyclerView list, int top,
             Map<String, Integer> icons, Set<String> skipped, String lastSection,
             Runnable onChanged) {
         mContext = grid.getContext();
         mGrid = grid;
-        mPalette = palette;
+        mLayout = layout;
         mList = list;
         mTop = top;
         mIcons = icons;
         mSkipped = skipped;
         mLastSection = lastSection;
         mOnChanged = onChanged;
+    }
+
+    /** Moves the rows, which happens with the next update. */
+    void setTop(int top) {
+        if (mTop == top) return;
+        mTop = top;
+        mRowKeys = new ArrayList<>();
     }
 
     /** The preferences get their summaries at any time, the list is told about all of them. */
@@ -160,19 +206,19 @@ final class FaltuRows extends RecyclerView.AdapterDataObserver {
             int y = mTop;
             for (List<Preference> section : sections) {
                 for (int i = 0; i < section.size(); i++) {
-                    View row = createRow(section.get(i), i == 0, i == section.size() - 1);
+                    boolean end = i == section.size() - 1;
+                    FaltuTile row = createRow(section.get(i), mRows.size(), i == 0, end);
                     mRows.add(row);
-                    mGrid.add(row, 40, y, 1000, ROW_HEIGHT);
-                    y += ROW_HEIGHT + ROW_GAP;
+                    y = mLayout.add(mGrid, row, y, end,
+                            end && section == sections.get(sections.size() - 1));
                 }
-                y += SECTION_GAP - ROW_GAP;
             }
         }
         int index = 0;
         for (List<Preference> section : sections) {
             for (Preference preference : section) {
                 FaltuTile row = (FaltuTile) mRows.get(index++);
-                row.setLabel(preference.getTitle(), isPrivate(preference)
+                row.setLabel(mLayout.getTitle(preference), isPrivate(preference)
                         ? mContext.getString(R.string.device_info_protected_single_press)
                         : preference.getSummary());
                 row.setAlpha(preference.isEnabled() ? 1f : .45f);
@@ -189,7 +235,15 @@ final class FaltuRows extends RecyclerView.AdapterDataObserver {
         return preference.getKey() == null ? "" : preference.getKey();
     }
 
-    private View createRow(Preference preference, boolean first, boolean last) {
+    /** Returns the row of a preference, or null if it has none. */
+    FaltuTile getRow(Preference preference) {
+        for (View row : mRows) {
+            if (row.getTag() == preference) return (FaltuTile) row;
+        }
+        return null;
+    }
+
+    private FaltuTile createRow(Preference preference, int index, boolean first, boolean last) {
         Integer plain = mIcons.get(key(preference));
         if (plain == null && isPrivate(preference)) plain = mIcons.get("imei_info");
         Drawable icon = plain != null ? mContext.getDrawable(plain) : preference.getIcon();
@@ -198,9 +252,8 @@ final class FaltuRows extends RecyclerView.AdapterDataObserver {
             Drawable.ConstantState state = icon.getConstantState();
             if (state != null) icon = state.newDrawable(mContext.getResources()).mutate();
         }
-        // The other icons bring their own colors.
-        ZindaTiles.Row row = new ZindaTiles.Row(mContext, mPalette, icon,
-                plain != null ? mPalette.icon : 0, first, last);
+        FaltuTile row = mLayout.create(preference, icon, plain != null, index, first, last);
+        row.setTag(preference);
         if (preference.isSelectable()) row.setOnClickListener(v -> preference.performClick());
         if (preference.isCopyingEnabled() && !isPrivate(preference)) {
             row.setOnLongClickListener(v -> copy(preference));

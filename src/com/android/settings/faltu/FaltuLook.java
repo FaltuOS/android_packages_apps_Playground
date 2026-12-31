@@ -19,10 +19,14 @@ package com.android.settings.faltu;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import os.faltu.R;
+
 /** Remembers which look the Settings home page uses, and falls back if a look keeps crashing. */
 public final class FaltuLook {
     public static final int ZINDA = 0;
     public static final int CLASSIC = 1;
+    public static final int TICKET = 2;
+    public static final int BAATEIN = 3;
 
     private static final String FILE = "faltu";
     private static final String KEY_LOOK = "settings_look";
@@ -39,7 +43,22 @@ public final class FaltuLook {
     public static int get(Context context) {
         // Two-pane and tablet layouts are only supported by the classic list.
         if (context.getResources().getConfiguration().smallestScreenWidthDp >= 600) return CLASSIC;
-        return prefs(context).getInt(KEY_LOOK, ZINDA) == CLASSIC ? CLASSIC : ZINDA;
+        int look = prefs(context).getInt(KEY_LOOK, ZINDA);
+        return look >= ZINDA && look <= BAATEIN ? look : ZINDA;
+    }
+
+    /** Returns the string with the name of the look. */
+    static int getName(int look) {
+        switch (look) {
+            case CLASSIC:
+                return R.string.faltu_look_classic;
+            case TICKET:
+                return R.string.faltu_look_ticket;
+            case BAATEIN:
+                return R.string.faltu_look_baatein;
+            default:
+                return R.string.faltu_look_zinda;
+        }
     }
 
     public static void set(Context context, int look) {

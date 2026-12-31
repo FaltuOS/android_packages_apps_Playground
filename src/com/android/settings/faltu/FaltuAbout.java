@@ -16,6 +16,8 @@
 
 package com.android.settings.faltu;
 
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
@@ -36,6 +38,8 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.android.settings.R;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
@@ -84,7 +88,12 @@ public final class FaltuAbout implements DefaultLifecycleObserver {
     private final FaltuGrid mGrid;
     private final ScrollView mScroll;
     private final FaltuRows mRows;
-    private final AboutTiles.Bill mBill;
+    private AboutTiles.Bill mBill;
+    private AboutTiles.Pass mPass;
+    private Sentence.Floor mFloor;
+    private AboutTiles.Build mBuild;
+    private final List<View> mSentence = new ArrayList<>();
+    private String mSaid = "";
     private final int mLook;
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     private boolean mResumed;
@@ -143,26 +152,35 @@ public final class FaltuAbout implements DefaultLifecycleObserver {
                 activity.getString(R.string.about_settings)), 190, 40, 840, 100);
 
         int top = FaltuActivity.TOP;
-        mBill = new AboutTiles.Bill(activity, mPalette);
-        mGrid.add(mBill, 40, top, AboutTiles.BILL_WIDTH, AboutTiles.BILL_HEIGHT);
-        AboutTiles.Barcode barcode = new AboutTiles.Barcode(activity);
-        barcode.setRotation(AboutTiles.TILT);
-        barcode.setLabel(activity.getString(R.string.build_number), Build.DISPLAY);
-        barcode.setOnClickListener(v -> {
-            Preference preference = mFragment.findPreference(BUILD_NUMBER);
-            if (preference != null) preference.performClick();
-        });
-        mGrid.add(barcode, 40 + 100, top + AboutTiles.BARCODE_TOP,
-                AboutTiles.BILL_WIDTH - 200, AboutTiles.BARCODE_HEIGHT - 30);
-
-        mRows = new FaltuRows(mGrid, mPalette, list, top + AboutTiles.BILL_HEIGHT + 24, ICONS,
+        int end;
+        if (look == FaltuLook.TICKET) {
+            mPass = new AboutTiles.Pass(activity, mPalette);
+            mGrid.add(mPass, 40, top, 1000, AboutTiles.Pass.HEIGHT);
+            addBarcode(top + AboutTiles.Pass.BARCODE_TOP, 280, 0);
+            end = top + AboutTiles.Pass.HEIGHT + 24;
+        } else if (look == FaltuLook.BAATEIN) {
+            mFloor = new Sentence.Floor(activity, mPalette);
+            mGrid.setFloor(mFloor, top);
+            mBuild = new AboutTiles.Build(activity, mPalette);
+            mBuild.setLabel(Build.DISPLAY,
+                    activity.getString(os.faltu.R.string.faltu_about_tap_long));
+            mBuild.setOnClickListener(v -> tapBuildNumber());
+            end = top;
+        } else {
+            mBill = new AboutTiles.Bill(activity, mPalette);
+            mGrid.add(mBill, 40, top, AboutTiles.BILL_WIDTH, AboutTiles.BILL_HEIGHT);
+            addBarcode(top + AboutTiles.BARCODE_TOP, AboutTiles.BARCODE_HEIGHT - 30,
+                    AboutTiles.TILT);
+            end = top + AboutTiles.BILL_HEIGHT + 24;
+        }
+        mRows = new FaltuRows(mGrid, new FaltuRows.Sections(activity, mPalette), list, end, ICONS,
                 ON_BILL, "legal_category", this::updateIfResumed);
         mScroll = new ScrollView(activity);
         mScroll.setVerticalScrollBarEnabled(false);
-        mScroll.setBackgroundColor(mPalette.page);
+        mScroll.setBackground(getBackground());
         mScroll.addView(mGrid, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT));
-        updateBill();
+        updateDetails();
         mRows.update(fragment.getPreferenceScreen());
     }
 
@@ -171,23 +189,79 @@ public final class FaltuAbout implements DefaultLifecycleObserver {
         FaltuHome.setVisibility(mActivity, R.id.app_bar, View.GONE);
         FaltuRows.keepBelowStatusBar(mScroll);
         View root = mActivity.findViewById(android.R.id.content);
-        if (root != null) root.setBackgroundColor(mPalette.page);
+        if (root != null) root.setBackground(getBackground());
         mActivity.getWindow().getDecorView().setBackgroundColor(mPalette.page);
     }
 
-    private void updateBill() {
-        mBill.setLines(Build.DISPLAY,
-                "Version", FaltuVersion.faltu(),
-                "Phone", Build.MODEL,
-                "Chip", FaltuVersion.chip(),
-                "Android", FaltuVersion.android(),
-                "Security patch", FaltuVersion.securityPatch(),
-                "Kernel", FaltuVersion.kernel(),
-                "Awake for", FaltuVersion.uptime(SystemClock.elapsedRealtime()));
+    private Drawable getBackground() {
+        return mLook == FaltuLook.BAATEIN ? new SunlightDrawable(mActivity, true /* strong */)
+                : new ColorDrawable(mPalette.page);
+    }
+
+    private void addBarcode(int top, int height, float rotation) {
+        AboutTiles.Barcode barcode = new AboutTiles.Barcode(mActivity);
+        barcode.setRotation(rotation);
+        barcode.setLabel(mActivity.getString(R.string.build_number), Build.DISPLAY);
+        barcode.setOnClickListener(v -> tapBuildNumber());
+        mGrid.add(barcode, 140, top, 800, height);
+    }
+
+    private void tapBuildNumber() {
+        Preference preference = mFragment.findPreference(BUILD_NUMBER);
+        if (preference != null) preference.performClick();
+    }
+
+    private void updateDetails() {
+        long uptime = SystemClock.elapsedRealtime();
+        if (mBill != null) {
+            mBill.setLines(Build.DISPLAY,
+                    "Version", FaltuVersion.faltu(),
+                    "Phone", Build.MODEL,
+                    "Chip", FaltuVersion.chip(),
+                    "Android", FaltuVersion.android(),
+                    "Security patch", FaltuVersion.securityPatch(),
+                    "Kernel", FaltuVersion.kernel(),
+                    "Awake for", FaltuVersion.uptime(uptime));
+        }
+        if (mPass != null) {
+            mPass.setDetails(Build.DISPLAY, FaltuVersion.faltu(), FaltuVersion.android(),
+                    Build.MODEL,
+                    "CHIP", FaltuVersion.chip().replace("Snapdragon", "SD"),
+                    "KERNEL", FaltuVersion.kernel(),
+                    "PATCH", FaltuVersion.securityPatch(),
+                    "AWAKE FOR", FaltuVersion.uptime(uptime),
+                    "SEAT", "01",
+                    "STATUS", "CHALU HAI");
+        }
+        if (mFloor != null) updateSentence(uptime);
+    }
+
+    private void updateSentence(long uptime) {
+        Sentence sentence = new Sentence(mActivity, mPalette)
+                .say("Hi, I am your").chip(Build.MODEL, null, Sentence.PLAIN, null)
+                .newLine().say("I run")
+                .chip("FALTU " + FaltuVersion.faltu(), null, Sentence.DARK, null).say("on")
+                .chip("Android " + FaltuVersion.android(), null, Sentence.ACCENT, null)
+                .say("with a").chip(FaltuVersion.chip(), null, Sentence.PLAIN, null)
+                .say("chip.").newLine().say("My last patch was")
+                .chip(FaltuVersion.securityPatch(), null, Sentence.DARK, null)
+                .say("and I have been awake for")
+                .chip(FaltuVersion.longUptime(uptime), null, Sentence.ACCENT, null);
+        if (mSaid.equals(sentence.toString())) return;
+        mSaid = sentence.toString();
+        for (View view : mSentence) mGrid.removeView(view);
+        mSentence.clear();
+        int end = sentence.addTo(mGrid, FaltuActivity.TOP, mSentence) + 50;
+        mGrid.setFloor(mFloor, end);
+        if (mBuild.getParent() != null) mGrid.removeView(mBuild);
+        mGrid.add(mBuild, 40, end + 50, 1000, 150);
+        mRows.setTop(end + 50 + 150 + 24);
     }
 
     private void updateUptime() {
-        updateBill();
+        updateDetails();
+        // The text may have become longer.
+        if (mFloor != null) updateIfResumed();
         mHandler.postDelayed(this::updateUptime, UPTIME_UPDATE_MS);
     }
 

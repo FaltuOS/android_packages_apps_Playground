@@ -80,8 +80,12 @@ abstract class FaltuTile extends View {
         if (TextUtils.equals(mTitle, newTitle) && TextUtils.equals(mSummary, newSummary)) return;
         mTitle = newTitle;
         mSummary = newSummary;
-        setContentDescription(mSummary.length() == 0 ? mTitle : mTitle + ", " + mSummary);
+        updateDescription();
         invalidate();
+    }
+
+    protected void updateDescription() {
+        setContentDescription(mSummary.length() == 0 ? mTitle : mTitle + ", " + mSummary);
     }
 
     @Override

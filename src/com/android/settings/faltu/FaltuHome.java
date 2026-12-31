@@ -54,11 +54,8 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.android.settings.R;
 
-import java.util.Arrays;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.Map;
-import java.util.Set;
 
 /**
  * Puts the chosen look on top of the classic home page.
@@ -70,20 +67,17 @@ public final class FaltuHome implements DefaultLifecycleObserver {
     private static final String TAG = "FaltuHome";
     private static final long OPENED_AFTER_MS = 1500;
 
-    private static final String NETWORK = "top_level_network";
-    private static final String BATTERY = "top_level_battery";
-    private static final String SOUND = "top_level_sound";
-    private static final String DISPLAY = "top_level_display";
-    private static final String WALLPAPER = "top_level_wallpaper";
-    private static final String PLAYGROUND = "top_level_playground";
-    private static final String STORAGE = "top_level_storage";
-    private static final String APPS = "top_level_apps";
-    private static final String ALERTS = "top_level_notifications";
-    private static final Set<String> TILES = new HashSet<>(Arrays.asList(NETWORK, BATTERY, SOUND,
-            DISPLAY, WALLPAPER, PLAYGROUND, STORAGE, APPS, ALERTS));
-
+    static final String NETWORK = "top_level_network";
+    static final String BATTERY = "top_level_battery";
+    static final String SOUND = "top_level_sound";
+    static final String DISPLAY = "top_level_display";
+    static final String WALLPAPER = "top_level_wallpaper";
+    static final String PLAYGROUND = "top_level_playground";
+    static final String STORAGE = "top_level_storage";
+    static final String APPS = "top_level_apps";
+    static final String ALERTS = "top_level_notifications";
     /** The icons in the list are drawn on colored shapes, these are the same ones without them. */
-    private static final Map<String, Integer> ICONS = Map.ofEntries(
+    static final Map<String, Integer> ICONS = Map.ofEntries(
             Map.entry("top_level_connected_devices", R.drawable.ic_devices_other_filled),
             Map.entry("top_level_priority_modes",
                     com.android.internal.R.drawable.ic_zen_priority_modes),
@@ -112,8 +106,6 @@ public final class FaltuHome implements DefaultLifecycleObserver {
             APPS, R.drawable.ic_apps_filled,
             ALERTS, R.drawable.ic_notifications_filled);
 
-    private static final int ROWS_TOP = 1882;
-
     private final PreferenceFragmentCompat mFragment;
     private final Activity mActivity;
     private final FaltuPalette mPalette;
@@ -121,8 +113,7 @@ public final class FaltuHome implements DefaultLifecycleObserver {
     private final FaltuGrid mGrid;
     private final RecyclerView mList;
     private final int mLook;
-    private final Map<String, FaltuTile> mTiles = new HashMap<>();
-    private final FaltuRows mRows;
+    private final HomeLook mContent;
     private boolean mResumed;
 
     private final BroadcastReceiver mReceiver = new BroadcastReceiver() {
@@ -174,6 +165,12 @@ public final class FaltuHome implements DefaultLifecycleObserver {
         if (key == null) return null;
         Integer icon = ICONS.get(key);
         return icon != null ? icon : TILE_ICONS.get(key);
+    }
+
+    static Map<String, Integer> getAllIcons() {
+        Map<String, Integer> icons = new HashMap<>(ICONS);
+        icons.putAll(TILE_ICONS);
+        return icons;
     }
 
     /** Shows the look on the home page. The classic list is left alone if anything goes wrong. */
@@ -232,10 +229,18 @@ public final class FaltuHome implements DefaultLifecycleObserver {
         mLook = look;
         mPalette = FaltuPalette.of(activity);
         mGrid = new FaltuGrid(activity);
-        mRows = new FaltuRows(mGrid, mPalette, list, ROWS_TOP, ICONS, TILES,
-                null /* lastSection */, this::updateIfResumed);
-        buildTiles();
-        updateFromPreferences();
+        switch (look) {
+            case FaltuLook.TICKET:
+                mContent = new TicketHome(this);
+                break;
+            case FaltuLook.BAATEIN:
+                mContent = new BaateinHome(this);
+                break;
+            default:
+                mContent = new ZindaHome(this);
+                break;
+        }
+        mContent.update(fragment.getPreferenceScreen());
     }
 
     private void takeOver() {
@@ -258,13 +263,40 @@ public final class FaltuHome implements DefaultLifecycleObserver {
             ((ViewGroup.MarginLayoutParams) container.getLayoutParams()).topMargin = 0;
         }
         View root = mActivity.findViewById(android.R.id.content);
-        if (root != null) root.setBackground(new SunlightDrawable(mActivity));
+        if (root != null) {
+            root.setBackground(new SunlightDrawable(mActivity, mLook == FaltuLook.BAATEIN));
+        }
         mActivity.getWindow().getDecorView().setBackgroundColor(mPalette.page);
     }
 
-    private void buildTiles() {
-        ZindaTiles.Name name = new ZindaTiles.Name(mActivity, mPalette);
-        mGrid.add(name, 56, 40, 760, 108);
+    Activity getActivity() {
+        return mActivity;
+    }
+
+    FaltuPalette getPalette() {
+        return mPalette;
+    }
+
+    FaltuGrid getGrid() {
+        return mGrid;
+    }
+
+    RecyclerView getList() {
+        return mList;
+    }
+
+    Preference find(String key) {
+        return mFragment.findPreference(key);
+    }
+
+    void open(String key) {
+        Preference preference = find(key);
+        if (preference != null) preference.performClick();
+    }
+
+    /** Adds the name of the ROM and the search button. */
+    void addHeader() {
+        mGrid.add(new ZindaTiles.Name(mActivity, mPalette), 56, 40, 760, 108);
         View searchBar = mActivity.findViewById(R.id.search_action_bar);
         if (searchBar != null && searchBar.hasOnClickListeners()) {
             ZindaTiles.IconButton search = new ZindaTiles.IconButton(mActivity, mPalette,
@@ -273,68 +305,6 @@ public final class FaltuHome implements DefaultLifecycleObserver {
             search.setOnClickListener(v -> searchBar.performClick());
             mGrid.add(search, 932, 36, 108, 108);
         }
-
-        addTile(BATTERY, new ZindaTiles.Battery(mActivity, mPalette), 40, 208, 488, 620);
-        addTile(NETWORK, new ZindaTiles.Network(mActivity, mPalette), 552, 208, 488, 298);
-        addTile(SOUND, new ZindaTiles.Sound(mActivity, mPalette), 552, 530, 488, 298);
-        addTile(DISPLAY, new ZindaTiles.Display(mActivity, mPalette, this::setBrightness),
-                40, 852, 1000, 170);
-        addTile(WALLPAPER, new ZindaTiles.Wallpaper(mActivity), 40, 1046, 326, 470);
-        addTile(PLAYGROUND, new ZindaTiles.Playground(mActivity, mPalette), 390, 1046, 650, 470);
-        addTile(STORAGE, new ZindaTiles.Storage(mActivity, mPalette), 40, 1540, 318, 318);
-        addTile(APPS, new ZindaTiles.Apps(mActivity, mPalette), 381, 1540, 318, 318);
-        addTile(ALERTS, new ZindaTiles.Alerts(mActivity, mPalette), 722, 1540, 318, 318);
-    }
-
-    private void addTile(String key, FaltuTile tile, int x, int y, int w, int h) {
-        tile.setOnClickListener(v -> open(key));
-        mTiles.put(key, tile);
-        mGrid.add(tile, x, y, w, h);
-    }
-
-    private void open(String key) {
-        Preference preference = mFragment.findPreference(key);
-        if (preference != null) preference.performClick();
-    }
-
-    /** The short names only exist in English, everyone else gets the translated ones. */
-    private CharSequence title(Preference preference, int shortName) {
-        boolean english = "en".equals(mActivity.getResources().getConfiguration().getLocales()
-                .get(0).getLanguage());
-        if (english || preference == null || TextUtils.isEmpty(preference.getTitle())) {
-            return mActivity.getString(shortName);
-        }
-        return preference.getTitle();
-    }
-
-    private void updateFromPreferences() {
-        label(SOUND, os.faltu.R.string.faltu_tile_sound, null);
-        label(DISPLAY, os.faltu.R.string.faltu_tile_display, null);
-        label(WALLPAPER, os.faltu.R.string.faltu_tile_wallpaper, null);
-        label(PLAYGROUND, os.faltu.R.string.faltu_playground_title,
-                mActivity.getString(os.faltu.R.string.faltu_playground_tile_summary));
-        label(STORAGE, os.faltu.R.string.faltu_tile_storage, null);
-        label(APPS, os.faltu.R.string.faltu_tile_apps, null);
-        label(ALERTS, os.faltu.R.string.faltu_tile_alerts, null);
-        Preference battery = mFragment.findPreference(BATTERY);
-        CharSequence state = battery == null ? null : battery.getSummary();
-        // The number is on the tile already.
-        if (state != null && state.toString().matches("[\\s\\d\\p{Cf}%\u066a]*")) state = null;
-        label(BATTERY, os.faltu.R.string.faltu_tile_battery, state);
-        for (Map.Entry<String, FaltuTile> entry : mTiles.entrySet()) {
-            Preference preference = mFragment.findPreference(entry.getKey());
-            boolean usable = preference != null && preference.isVisible()
-                    && preference.isEnabled();
-            // A preference that was disabled by an admin explains why when it is clicked.
-            entry.getValue().setClickable(preference != null && preference.isVisible());
-            entry.getValue().setAlpha(usable ? 1f : .45f);
-        }
-        mRows.update(mFragment.getPreferenceScreen());
-    }
-
-    private void label(String key, int shortName, CharSequence summary) {
-        FaltuTile tile = mTiles.get(key);
-        if (tile != null) tile.setLabel(title(mFragment.findPreference(key), shortName), summary);
     }
 
     @Override
@@ -353,9 +323,10 @@ public final class FaltuHome implements DefaultLifecycleObserver {
         updateNetwork();
         updateSound();
         updateBrightness();
-        updateFromPreferences();
+        mContent.update(mFragment.getPreferenceScreen());
+        mContent.setResumed(true);
         loadInBackground();
-        mRows.startListening();
+        mContent.getRows().startListening();
         mHandler.postDelayed(() -> FaltuLook.finishOpening(mActivity), OPENED_AFTER_MS);
     }
 
@@ -365,7 +336,8 @@ public final class FaltuHome implements DefaultLifecycleObserver {
         mResumed = false;
         mHandler.removeCallbacksAndMessages(null);
         FaltuLook.finishOpening(mActivity);
-        mRows.stopListening();
+        mContent.getRows().stopListening();
+        mContent.setResumed(false);
         mActivity.unregisterReceiver(mReceiver);
         mActivity.getSystemService(DisplayManager.class).unregisterDisplayListener(
                 mDisplayListener);
@@ -379,8 +351,8 @@ public final class FaltuHome implements DefaultLifecycleObserver {
         FaltuLook.finishOpening(mActivity);
     }
 
-    private void updateIfResumed() {
-        if (mResumed && mFragment.isAdded()) updateFromPreferences();
+    void updateIfResumed() {
+        if (mResumed && mFragment.isAdded()) mContent.update(mFragment.getPreferenceScreen());
     }
 
     private void updateBattery(Intent intent) {
@@ -388,14 +360,14 @@ public final class FaltuHome implements DefaultLifecycleObserver {
         int scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
         boolean plugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
         if (level < 0 || scale <= 0) return;
-        ((ZindaTiles.Battery) mTiles.get(BATTERY)).setBattery(level * 100 / scale, plugged);
+        mContent.setBattery(level * 100 / scale, plugged);
     }
 
     private void updateSound() {
         AudioManager audio = mActivity.getSystemService(AudioManager.class);
         int max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
         if (max <= 0) return;
-        ((ZindaTiles.Sound) mTiles.get(SOUND)).setVolume(
+        mContent.setVolume(
                 audio.getStreamVolume(AudioManager.STREAM_MUSIC) / (float) max);
     }
 
@@ -404,17 +376,20 @@ public final class FaltuHome implements DefaultLifecycleObserver {
         return display == null ? Display.DEFAULT_DISPLAY : display.getDisplayId();
     }
 
-    private void updateBrightness() {
-        ZindaTiles.Display tile = (ZindaTiles.Display) mTiles.get(DISPLAY);
-        if (tile.isDragging()) return;
-        tile.setAdjustable(!mActivity.getSystemService(UserManager.class).hasUserRestriction(
-                UserManager.DISALLOW_CONFIG_BRIGHTNESS));
-        float percent = mActivity.getSystemService(DisplayManager.class).getBrightness(
-                displayId(), DisplayManager.BRIGHTNESS_UNIT_PERCENTAGE);
-        if (percent >= 0) tile.setBrightness(percent / 100f);
+    int getRefreshRate() {
+        Display display = mActivity.getDisplay();
+        return display == null ? 0 : Math.round(display.getRefreshRate());
     }
 
-    private void setBrightness(float value) {
+    private void updateBrightness() {
+        boolean adjustable = !mActivity.getSystemService(UserManager.class).hasUserRestriction(
+                UserManager.DISALLOW_CONFIG_BRIGHTNESS);
+        float percent = mActivity.getSystemService(DisplayManager.class).getBrightness(
+                displayId(), DisplayManager.BRIGHTNESS_UNIT_PERCENTAGE);
+        if (percent >= 0) mContent.setBrightness(percent / 100f, adjustable);
+    }
+
+    void setBrightness(float value) {
         mActivity.getSystemService(DisplayManager.class).setBrightness(displayId(), value * 100f,
                 DisplayManager.BRIGHTNESS_UNIT_PERCENTAGE);
     }
@@ -423,7 +398,7 @@ public final class FaltuHome implements DefaultLifecycleObserver {
         Preference preference = mFragment.findPreference(NETWORK);
         CharSequence state = networkName();
         if (TextUtils.isEmpty(state) && preference != null) state = preference.getSummary();
-        label(NETWORK, os.faltu.R.string.faltu_tile_internet, state);
+        mContent.setNetwork(state == null ? "" : state);
     }
 
     private CharSequence networkName() {
@@ -459,10 +434,8 @@ public final class FaltuHome implements DefaultLifecycleObserver {
             Bitmap wallpaper = loadWallpaper(app);
             mHandler.post(() -> {
                 if (!mResumed) return;
-                ((ZindaTiles.Storage) mTiles.get(STORAGE)).setStorage(used, text);
-                if (wallpaper != null) {
-                    ((ZindaTiles.Wallpaper) mTiles.get(WALLPAPER)).setBitmap(wallpaper);
-                }
+                mContent.setStorage(used, text);
+                if (wallpaper != null) mContent.setWallpaper(wallpaper);
             });
         }, "faltu-home").start();
     }

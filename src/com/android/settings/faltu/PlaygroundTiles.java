@@ -113,9 +113,11 @@ final class PlaygroundTiles {
             canvas.save();
             canvas.translate(44, 26);
             canvas.scale(size, size);
-            LookPreview.draw(canvas, mPaint, mRect, FaltuLook.ZINDA, 98, 132, 20);
-            canvas.translate(116, 0);
-            LookPreview.draw(canvas, mPaint, mRect, FaltuLook.CLASSIC, 98, 132, 20);
+            for (int look : new int[] {FaltuLook.ZINDA, FaltuLook.TICKET, FaltuLook.BAATEIN,
+                    FaltuLook.CLASSIC}) {
+                LookPreview.draw(canvas, mPaint, mRect, look, 84, 132, 20);
+                canvas.translate(100, 0);
+            }
             canvas.restore();
             label(canvas, 46, 38, w() - 30);
         }

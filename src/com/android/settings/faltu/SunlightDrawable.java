@@ -35,12 +35,22 @@ final class SunlightDrawable extends Drawable {
 
     private final Paint mPaint = new Paint(Paint.DITHER_FLAG);
     private final int mPage;
+    private final int mTop;
     private final int mLight;
+    private final boolean mStrong;
 
-    SunlightDrawable(Context context) {
+    /** @param strong for pages that have their text on it, instead of on tiles */
+    SunlightDrawable(Context context, boolean strong) {
         FaltuPalette palette = FaltuPalette.of(context);
+        mStrong = strong;
         mPage = palette.page;
-        mLight = palette.pick(0x8CFF9A4A, 0x62432AC8);
+        mTop = strong ? getStrongColor(palette) : mPage;
+        mLight = strong ? palette.pick(0xFFE86432, 0xFF371599)
+                : palette.pick(0x8CFF9A4A, 0x62432AC8);
+    }
+
+    static int getStrongColor(FaltuPalette palette) {
+        return palette.pick(0xFFFF7A45, 0xFF4A1BB8);
     }
 
     @Override
@@ -48,10 +58,16 @@ final class SunlightDrawable extends Drawable {
         canvas.drawColor(mPage);
         float unit = Math.min(getBounds().width(), getBounds().height()) / 1080f;
         if (unit <= 0) return;
-        float bottom = 1000 * unit;
+        // The end of a page always has the plain color, a strong one is covered up to there.
+        float bottom = mStrong ? getBounds().height() * .7f : 1000 * unit;
+        if (mStrong) {
+            mPaint.setShader(null);
+            mPaint.setColor(mTop);
+            canvas.drawRect(0, 0, getBounds().width(), bottom, mPaint);
+        }
         mPaint.setColor(0xFF000000);
-        Shader light = new LinearGradient(0, 200 * unit, 0, bottom, mLight, mLight & 0x00FFFFFF,
-                Shader.TileMode.CLAMP);
+        Shader light = new LinearGradient(0, 200 * unit, 0, bottom, mLight,
+                mStrong ? mLight : mLight & 0x00FFFFFF, Shader.TileMode.CLAMP);
         for (int i = 0; i < STRIPES.length; i += 2) {
             float start = (STRIPES[i] - SOFTNESS) * unit;
             float end = (STRIPES[i] + STRIPES[i + 1] + SOFTNESS) * unit;
