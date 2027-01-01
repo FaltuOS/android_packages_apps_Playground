@@ -17,6 +17,7 @@ filegroup {
     name: "faltu-playground-srcs",
     srcs: [
         "src/**/*.java",
+        ":faltu-depth-settings-srcs",
         ":faltu-island-settings-srcs",
     ],
 }
@@ -35,7 +36,7 @@ filegroup {
     name: "faltu-island-settings-srcs",
     srcs: select(soong_config_variable("faltu", "private_island"), {
         "true": [":faltu-island-private-settings-srcs"],
-        default: ["stub/settings/**/*.java"],
+        default: ["stub/settings/IslandEntry.java"],
     }),
 }
 
@@ -44,6 +45,23 @@ filegroup {
     name: "faltu-island-srcs",
     srcs: select(soong_config_variable("faltu", "private_island"), {
         "true": [":faltu-island-private-srcs"],
-        default: ["stub/sysui/**/*.java"],
+        default: ["stub/sysui/FaltuIslandModule.java"],
+    }),
+}
+
+filegroup {
+    name: "faltu-depth-settings-srcs",
+    srcs: select(soong_config_variable("faltu", "private_depth"), {
+        "true": [":faltu-depth-private-settings-srcs"],
+        default: ["stub/settings/DepthEntry.java"],
+    }),
+}
+
+// Compiled together with System UI.
+filegroup {
+    name: "faltu-depth-srcs",
+    srcs: select(soong_config_variable("faltu", "private_depth"), {
+        "true": [":faltu-depth-private-srcs"],
+        default: ["stub/sysui/FaltuClocks.java"],
     }),
 }
