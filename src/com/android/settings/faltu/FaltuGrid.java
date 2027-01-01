@@ -58,6 +58,16 @@ class FaltuGrid extends ViewGroup {
         addView(view, new Spot(x, y, w, h));
     }
 
+    /** Adds a view that the ones before it are drawn on top of. */
+    void addBehind(View view, int x, int y, int w, int h) {
+        addView(view, 0, new Spot(x, y, w, h));
+    }
+
+    /** How many pixels a unit has. */
+    float getUnit() {
+        return mUnit;
+    }
+
     /** Adds a view that is as wide as the page, and reaches from {@code top} to its end. */
     void setFloor(View view, int top) {
         if (mFloor == null) addView(view, new Spot(0, top, WIDTH, 0));

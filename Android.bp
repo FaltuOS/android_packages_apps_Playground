@@ -15,7 +15,10 @@
 // The code uses parts of Settings, so it is compiled together with it.
 filegroup {
     name: "faltu-playground-srcs",
-    srcs: ["src/**/*.java"],
+    srcs: [
+        "src/**/*.java",
+        ":faltu-island-settings-srcs",
+    ],
 }
 
 android_library {
@@ -24,4 +27,23 @@ android_library {
     resource_dirs: ["res"],
     sdk_version: "current",
     use_resource_processor: true,
+}
+
+// Some features of FALTU OS aren't public. Everything builds without them too, and then these
+// are empty.
+filegroup {
+    name: "faltu-island-settings-srcs",
+    srcs: select(soong_config_variable("faltu", "private_island"), {
+        "true": [":faltu-island-private-settings-srcs"],
+        default: ["stub/settings/**/*.java"],
+    }),
+}
+
+// Compiled together with System UI.
+filegroup {
+    name: "faltu-island-srcs",
+    srcs: select(soong_config_variable("faltu", "private_island"), {
+        "true": [":faltu-island-private-srcs"],
+        default: ["stub/sysui/**/*.java"],
+    }),
 }

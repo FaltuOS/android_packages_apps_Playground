@@ -39,14 +39,16 @@ public class PlaygroundActivity extends FaltuActivity {
 
     @Override
     protected void buildPage() {
+        int top = TOP + IslandEntry.add(this, TOP);
+
         mSpoofing = new PlaygroundTiles.Spoofing(this);
         addTile(mSpoofing, v -> new SubSettingLauncher(this)
                 .setDestination(SpoofingSettings.class.getName())
                 .setTitleRes(R.string.spoofing_title)
                 .setSourceMetricsCategory(SettingsEnums.SETTINGS_SYSTEM_CATEGORY)
-                .launch(), 40, TOP, 1000, 330);
+                .launch(), 40, top, 1000, 330);
 
-        int y = TOP + 354;
+        int y = top + 354;
         PlaygroundTiles.Wallpapers wallpapers = new PlaygroundTiles.Wallpapers(this);
         wallpapers.setLabel(getString(os.faltu.R.string.faltu_wallpapers_title),
                 getString(os.faltu.R.string.faltu_wallpapers_summary));
