@@ -46,8 +46,9 @@ final class AboutCardPreference extends Preference {
         if (frame.getChildCount() != 0) return;
         Context context = getContext();
         AboutTiles.Card card = new AboutTiles.Card(context, FaltuPalette.of(context));
+        String maintainer = FaltuVersion.maintainer();
         card.setLabel("FALTU OS", FaltuVersion.faltu() + " \u00b7 Android "
-                + FaltuVersion.android());
+                + FaltuVersion.android() + (maintainer.isEmpty() ? "" : " \u00b7 " + maintainer));
         FaltuGrid grid = new FaltuGrid(context);
         grid.add(card, 0, 0, FaltuGrid.WIDTH, 290);
         frame.addView(grid, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,

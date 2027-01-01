@@ -138,9 +138,11 @@ final class AboutTiles {
                     0);
             dashes(canvas, 274);
             float y = 344;
+            // There is room for seven lines. If there are more, they are closer together.
+            float step = Math.min(67, 402 / Math.max(1, mLines.length / 2f - 1));
             for (int i = 0; i + 1 < mLines.length; i += 2) {
                 line(canvas, mLines[i], mLines[i + 1], 36, mColorDim, y);
-                y += 67;
+                y += step;
             }
             dashes(canvas, 780);
             line(canvas, "TOTAL", "CHALU HAI", 46, mColor, 854);

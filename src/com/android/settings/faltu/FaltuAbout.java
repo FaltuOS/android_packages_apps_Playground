@@ -213,15 +213,18 @@ public final class FaltuAbout implements DefaultLifecycleObserver {
 
     private void updateDetails() {
         long uptime = SystemClock.elapsedRealtime();
+        String maintainer = FaltuVersion.maintainer();
         if (mBill != null) {
-            mBill.setLines(Build.DISPLAY,
+            List<String> lines = new ArrayList<>(List.of(
                     "Version", FaltuVersion.faltu(),
                     "Phone", Build.MODEL,
                     "Chip", FaltuVersion.chip(),
                     "Android", FaltuVersion.android(),
                     "Security patch", FaltuVersion.securityPatch(),
                     "Kernel", FaltuVersion.kernel(),
-                    "Awake for", FaltuVersion.uptime(uptime));
+                    "Awake for", FaltuVersion.uptime(uptime)));
+            if (!maintainer.isEmpty()) lines.addAll(2, List.of("Maintainer", maintainer));
+            mBill.setLines(Build.DISPLAY, lines.toArray(new String[0]));
         }
         if (mPass != null) {
             mPass.setDetails(Build.DISPLAY, FaltuVersion.faltu(), FaltuVersion.android(),
@@ -230,7 +233,8 @@ public final class FaltuAbout implements DefaultLifecycleObserver {
                     "KERNEL", FaltuVersion.kernel(),
                     "PATCH", FaltuVersion.securityPatch(),
                     "AWAKE FOR", FaltuVersion.uptime(uptime),
-                    "SEAT", "01",
+                    maintainer.isEmpty() ? "SEAT" : "MAINTAINER",
+                    maintainer.isEmpty() ? "01" : maintainer,
                     "STATUS", "CHALU HAI");
         }
         if (mFloor != null) updateSentence(uptime);
@@ -247,6 +251,11 @@ public final class FaltuAbout implements DefaultLifecycleObserver {
                 .chip(FaltuVersion.securityPatch(), null, Sentence.DARK, null)
                 .say("and I have been awake for")
                 .chip(FaltuVersion.longUptime(uptime), null, Sentence.ACCENT, null);
+        String maintainer = FaltuVersion.maintainer();
+        if (!maintainer.isEmpty()) {
+            sentence.newLine().say("My maintainer is")
+                    .chip(maintainer, null, Sentence.PLAIN, null);
+        }
         if (mSaid.equals(sentence.toString())) return;
         mSaid = sentence.toString();
         for (View view : mSentence) mGrid.removeView(view);

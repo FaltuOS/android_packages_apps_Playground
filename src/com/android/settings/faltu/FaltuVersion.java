@@ -38,6 +38,12 @@ final class FaltuVersion {
         return version.isEmpty() ? SystemProperties.get("ro.custom.build.date", "-") : version;
     }
 
+    /** Who takes care of the phone, or nothing if the device tree doesn't say it. */
+    static String maintainer() {
+        // A property of the build can't have spaces.
+        return SystemProperties.get("ro.custom.maintainer", "").replace('_', ' ');
+    }
+
     static String android() {
         // The second release of a year has a minor SDK version of its own.
         boolean second = Build.getMinorSdkVersion(Build.VERSION.SDK_INT_FULL) > 0;
