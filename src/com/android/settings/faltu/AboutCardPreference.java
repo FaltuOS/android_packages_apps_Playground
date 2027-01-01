@@ -24,10 +24,12 @@ import androidx.annotation.NonNull;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceViewHolder;
 
+import com.android.settingslib.widget.GroupSectionDividerMixin;
+
 import os.faltu.R;
 
 /** Shows the version of FALTU OS on top of the classic list. */
-final class AboutCardPreference extends Preference {
+final class AboutCardPreference extends Preference implements GroupSectionDividerMixin {
     static final String KEY = "faltu_about_card";
 
     AboutCardPreference(@NonNull Context context) {

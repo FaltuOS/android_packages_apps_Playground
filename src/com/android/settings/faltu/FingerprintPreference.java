@@ -25,10 +25,12 @@ import androidx.annotation.Nullable;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceViewHolder;
 
+import com.android.settingslib.widget.GroupSectionDividerMixin;
+
 import os.faltu.R;
 
 /** The card at the top of the spoofing page. */
-public class FingerprintPreference extends Preference {
+public class FingerprintPreference extends Preference implements GroupSectionDividerMixin {
     public FingerprintPreference(@NonNull Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
         setLayoutResource(R.layout.faltu_card_preference);
