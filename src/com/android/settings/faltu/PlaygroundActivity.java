@@ -41,6 +41,7 @@ public class PlaygroundActivity extends FaltuActivity {
     protected void buildPage() {
         int top = TOP + IslandEntry.add(this, TOP);
         top += DepthEntry.add(this, top);
+        top += BarEntry.add(this, top);
 
         mSpoofing = new PlaygroundTiles.Spoofing(this);
         addTile(mSpoofing, v -> new SubSettingLauncher(this)

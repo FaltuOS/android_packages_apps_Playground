@@ -18,6 +18,7 @@ filegroup {
     srcs: [
         "src/**/*.java",
         ":faltu-depth-settings-srcs",
+        ":faltu-bar-settings-srcs",
         ":faltu-island-settings-srcs",
     ],
 }
@@ -63,5 +64,22 @@ filegroup {
     srcs: select(soong_config_variable("faltu", "private_depth"), {
         "true": [":faltu-depth-private-srcs"],
         default: ["stub/sysui/FaltuClocks.java"],
+    }),
+}
+
+// Faltu Bar lives in its own repository. Everything builds without it too.
+filegroup {
+    name: "faltu-bar-srcs",
+    srcs: select(soong_config_variable("faltu", "config_bar"), {
+        "true": [":faltu-bar-repo-srcs"],
+        default: ["stub/sysui/FaltuBar.java"],
+    }),
+}
+
+filegroup {
+    name: "faltu-bar-settings-srcs",
+    srcs: select(soong_config_variable("faltu", "config_bar"), {
+        "true": [":faltu-bar-repo-settings-srcs"],
+        default: ["stub/settings/BarEntry.java"],
     }),
 }
